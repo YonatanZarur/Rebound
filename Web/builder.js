@@ -67,14 +67,14 @@ const Builder=(()=>{
   }
   function sidebar(){
     const active=p.mode==='custom';
-    show('customOption',active);show('reset',!active);
+    show('reset',!active);
     show('editStrategy',active);
     show('buySummary',active);show('sellSummary',active);
     show('maxHoldRow',!active||p.timeOn!==false);show('holdChoices',!active||p.timeOn!==false);
     $('sidebar').classList.toggle('customActive',active);
     $('save').lastChild.textContent=active?'Save copy':'Save';
     if(!active)return;
-    put('customOption','Custom strategy');$('preset').value='6';
+
     const extras=[];
     if(p.trailing)extras.push('Trailing stop · '+p.trailPct+'%');
     if(p.timeOn===false)extras.push('No time limit');
@@ -261,7 +261,7 @@ const Builder=(()=>{
       p=clone(q);
       closeDialog();window.market.open('strategy');setPanel(true);sync();$('sidebar').scrollTop=0;$('main').scrollTop=0;
       window.reboundGuide?.loaded();
-      if(save)toast('Saved to Library → My strategies');
+      if(save)toast('Saved to Strategy → Saved');
     }
     $('runRules').onclick=()=>finish(false);
     $('saveRules').onclick=()=>finish(true);

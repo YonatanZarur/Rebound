@@ -114,21 +114,59 @@ const MarketMath=(()=>{
     if(shared.length<3)throw Error('Too few matching dates. Choose a longer period or another stock.');
     const a=shared.map(b=>b.c),b=shared.map(b=>prices.get(b.d));
     const changes=xs=>xs.slice(1).map((x,i)=>x/xs[i]-1);
-    const center=xs=>{
-      const mean=xs.reduce((s,v)=>s+v,0)/xs.length;
-      return xs.map(x=>x-mean);
-    };
-    const first=changes(a),second=changes(b),x=center(first),y=center(second);
+    const first=changes(a),second=changes(b);
+    const score=pearson(first,second);
+    if(score===null)throw Error('Correlation needs variation in both series.');
     function bucket(direction){
       const values=first.filter((_,i)=>direction*second[i]>0);
       return {count:values.length,avg:values.length?values.reduce((s,v)=>s+v,0)/values.length:null};
     }
-    const dot=(u,v)=>u.reduce((s,t,i)=>s+t*v[i],0);
-    const xx=dot(x,x),yy=dot(y,y),denominator=Math.sqrt(xx*yy);
-    if(Math.min(xx,yy)<1e-24)throw Error('Correlation needs variation in both series.');
-    return {score:Math.min(1,Math.max(-1,dot(x,y)/denominator)),dates:shared.map(row=>row.d),up:bucket(1),down:bucket(-1),
+    return {score,first,second,dates:shared.map(row=>row.d),up:bucket(1),down:bucket(-1),
       series:[a,b].map(xs=>xs.map(v=>v/xs[0]-1))};
   }
-  return {currencies,currencyName,currencyBars,dollarIndex,minutes,group,since,extent,averages,compare,clock,hhmm};
+  function pearson(x,y){
+    if(x.length!==y.length||x.length<2)return null;
+    const mean=a=>a.reduce((sum,v)=>sum+v,0)/a.length;
+    const mx=mean(x),my=mean(y);
+    let xx=0,yy=0,xy=0;
+    for(let i=0;i<x.length;i++){
+      const u=x[i]-mx,v=y[i]-my;
+      xx+=u*u;yy+=v*v;xy+=u*v;
+    }
+    if(Math.min(xx,yy)<1e-24)return null;
+    return Math.min(1,Math.max(-1,xy/Math.sqrt(xx*yy)));
+  }
+  function direction(r){
+    if(r==null)return 'Unavailable';
+    if(Math.abs(r)<.005)return 'Near zero';
+    return (r>0?'Positive':'Negative')+' · '+(Math.abs(r)<.3?'weak':Math.abs(r)<.7?'moderate':'strong');
+  }
+  // A positive delay pairs first[t] with second[t + delay]. Each slice has its own mean.
+  function timing(pair,delay){
+    const n=pair.first.length-Math.abs(delay);
+    if(!Number.isInteger(delay)||n<2)return null;
+    const x=pair.first.slice(Math.max(0,-delay),Math.max(0,-delay)+n);
+    const y=pair.second.slice(Math.max(0,delay),Math.max(0,delay)+n);
+    let same=0,opposite=0;
+    for(let i=0;i<n;i++){
+      if(x[i]*y[i]>0)same++;
+      if(x[i]*y[i]<0)opposite++;
+    }
+    const [lead,follow]=delay<0?[y,x]:[x,y];
+    function conditional(sign){
+      const group=follow.filter((_,i)=>lead[i]*sign>0);
+      return {count:group.length,mean:group.length?group.reduce((a,b)=>a+b,0)/group.length:null};
+    }
+    return {delay,n,score:pearson(x,y),same,opposite,flat:n-same-opposite,up:conditional(1),down:conditional(-1)};
+  }
+  function rolling(pair,size){
+    if(!Number.isInteger(size)||size<2)return [];
+    const values=[];
+    for(let end=size;end<=pair.first.length;end++){
+      values.push({date:pair.dates[end],score:pearson(pair.first.slice(end-size,end),pair.second.slice(end-size,end))});
+    }
+    return values;
+  }
+  return {direction,timing,rolling,currencies,currencyName,currencyBars,dollarIndex,minutes,group,since,extent,averages,compare,clock,hhmm};
 })();
 if(typeof module!=='undefined')module.exports=MarketMath;

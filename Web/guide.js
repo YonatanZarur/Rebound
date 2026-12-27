@@ -22,6 +22,7 @@ window.reboundGuide=(()=>{
   function loaded(){
     start();
     if(!$('marketWorkspace').hidden)return on('Explore the chart','Choose a stock, then hover to read each candle. Change the candle length at the top and the visible date range at the bottom. Open Strategy to test your idea.');
+    if(!$('newsWorkspace').hidden)return on('Saved stock news','Company news requires a headline match. Related shows stories tagged with a saved ticker. Open Market for unfiltered FinancialJuice headlines.');
     if(!$('correlationWorkspace').hidden)return on('Compare returns','Select two stocks, a stock and a currency, or two currencies. Swap sides to reverse the averages. The score measures how closely the returns moved together.');
     if(p.mode==='custom')return on('Custom strategy','Click Edit conditions to change the checklist. Click a trade to see which rules matched. Save a copy to keep a separate version.');
     if(Engine.isSwing(p))return on(Engine.names[p.preset],'Change the indicator windows or the maximum hold to rerun this test. Per trade sets the money allocated. Compare tests other rules on these dates.');
@@ -40,6 +41,7 @@ window.reboundGuide=(()=>{
     'My stocks':'Stars pin stocks to the top of My stocks. Removing a star keeps any downloaded or imported prices.',
     'Recommended stocks':'Buys count simulated entries, including open positions. Zero means your rules never triggered. Try % drop when comparing stocks at different prices.',
     'Save strategy':'Give these rules a name to keep a copy on this Mac. A relative period like 1Y moves as prices are refreshed.',
+    'Correlation details':'Choose an earlier asset and a delay. Each step is one interval between shared closing dates. Compare the score with the same-session result and check whether it held up across different windows.',
     'Saved strategies':'Expand My strategies to reveal your saved tests. Intraday examples contains Beat the Market and the QQQ study.',
     'Rebound filters':'These optional rules narrow down entries. Change one at a time and compare the number of trades with the original before applying.',
     'Test period':'Choose a start and end date. The simulation starts fresh, so it must build up any required price history inside those dates.',
@@ -82,7 +84,7 @@ window.reboundGuide=(()=>{
       case 'cash':return on('Starting cash','The test starts with '+usd(p.cash)+'. Per trade sets the amount to invest. Only that part of the account is exposed to price changes.');
       case 'cost':return on('Cost per order','At '+p.cost+'%, a $1,000 order costs '+usd(10*p.cost)+'. Costs apply separately when buying and selling. Frequent trading can make small fees add up.');
       case 'settings':return on('Test settings','Change the starting balance and cost per order here. The same assumptions apply to the buy-and-hold comparison.');
-      case 'preset':return on('Example strategies','Swing presets keep your stock, dates and funding. The original IREN and NVDA examples also change stocks. Click the ticker to change only the company.');
+      case 'preset':return on('Example strategies','Click a minus to remove an example from the dropdown. Restore it under Removed examples. Saved copies stay in Strategy → Saved.');
       case 'reset':return on('Reset rules','This restores the example rules while keeping your ticker, funding and dates. Saved copies are unchanged.');
       case 'pattern':return on('Quiet setup day','NR4 checks for the narrowest high-to-low range in four days. NR7 uses seven. Triangle means the day’s high and low fit inside both previous ranges. A quiet day alone says nothing about direction.');
       case 'strength':case 'factor':case 'deadline':return on('Wait for strength','The setup now has a deadline if enabled. With a $100 reference and a typical 2% move, 1× puts the band at $102. A close must beat the band and the setup close before buying at the next open.');
@@ -134,6 +136,9 @@ window.reboundGuide=(()=>{
     if(find('#teach,#hideLesson,.lesson,#builder'))return;
     if(find('#createStrategy,#editStrategy,#newFromLibrary,#buySummary,#sellSummary'))return;
     if(find('#trailing,#trailPct'))return on('Trailing stop','The reference price is the highest close since entry or the initial price, whichever is higher. A closing drop of your chosen percentage triggers an exit at the next open.');
+    if(find('#newsWorkspace'))return on('News',!$('marketNews').hidden?'FinancialJuice shows market-wide headlines. Choose My stocks to return to your watchlist.':'Click a saved symbol to filter the feed. Company news matches headline text. Related shows other stories tagged with the ticker.');
+    if(find('#presetMenu'))return rule('preset');
+    if(find('#corrDetails,.correlationDetails'))return opened('Correlation details');
     if(find('#views'))return loaded();
     if(find('#correlationWorkspace')&&!$('fxB').hidden)return on('Compare currencies','The first currency in a rising pair gained against the second. DXY measures the US dollar against a basket. A score near +1 means the returns tended to move together, near −1 means opposite moves, and near zero means little linear relationship.');
     if(find('#toggleTrades'))return rule('trades');

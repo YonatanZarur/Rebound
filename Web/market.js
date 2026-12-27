@@ -22,6 +22,7 @@ window.market=(()=>{
       show(b.dataset.view+'Workspace',selected);
       b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',selected);
     }
+    News.page(next);
     if(!data)return;
     if(next==='strategy')scheduleChart();
     if(next==='market'){
@@ -49,6 +50,7 @@ window.market=(()=>{
   $('quoteRefresh').onclick=()=>{refreshQuote();if(minuteMode())fetchMinutes()};
   function changed(d,downloaded){
     ++quoteRequest;++intervalRequest;pending=false;quoteAt=minuteAt=0;
+    News.sync();
     daily=d.bars;intra=[];stamp='';comparisonSymbols=null;source=isCSV()?'Imported CSV':'Saved prices';
     if(isCSV()&&minuteMode()){unit='D';range='3M'}
     for(const b of $('intervals').children)b.disabled=isCSV()&&Number.isFinite(+b.dataset.id);
@@ -62,6 +64,7 @@ window.market=(()=>{
     }else build();
     quote();
     if(page==='market')refreshQuote(downloaded);
+    if(page==='news')open('market');
     if(page==='correlation')initPair()
   }
   function quote(){
@@ -418,6 +421,7 @@ window.market=(()=>{
   }
   async function compare(){
     const id=++comparisonRequest;
+    $('corrDetails').disabled=true;
     pair=null;put('corrStatus','Matching trading dates…');put('corrKey','');put('corrNote','');
     segments('corrRange',comparisonRange);drawPair();
     try{
@@ -436,6 +440,7 @@ window.market=(()=>{
       }else renderPair(names,rows,currencies,false);
     }catch(e){
       if(id===comparisonRequest){
+        $('corrDetails').disabled=true;
         pair=null;put('corrStatus',e.message||e);put('corrKey','');put('corrNote','');drawPair();
       }
     }
@@ -445,12 +450,15 @@ window.market=(()=>{
       pair=M.compare(rows[0].bars,rows[1].bars,comparisonRange);
       const {score,dates,series}=pair;
       const period=fmt(dates[0])+' – '+fmt(dates.at(-1));
-      const scoreText=Math.abs(score)<.005?'0.00':score.toFixed(2);
+      const scoreText=corrText(score);
+      const snapshot=pair;
+      $('corrDetails').disabled=false;
+      $('corrDetails').onclick=()=>details(snapshot,names);
       function split(label,stats){
         const v=stats.count?pct(stats.avg):'—';
         return '<div><small>Avg. '+esc(a)+' when '+esc(b)+' '+label+'</small><b class="'+color(stats.avg)+'">'+v+'</b><span>'+stats.count+' moves</span></div>';
       }
-      $('corrStatus').innerHTML='<div><small>Return correlation</small><strong>'+scoreText+'</strong><span>'+(dates.length-1)+' moves</span></div>'+
+      $('corrStatus').innerHTML='<div><small>Return correlation</small><strong>'+scoreText+'</strong><span>'+(dates.length-1)+' moves</span><div class="corrDirection">'+M.direction(score)+'</div></div>'+
         split('rose',pair.up)+split('fell',pair.down)+'<div class="corrDates"><small>Shared dates</small>'+period+'</div>';
       $('corrKey').innerHTML=names.map((s,i)=>'<span style="color:'+(i?blue:up)+'">━ &nbsp;'+esc(s)+' &nbsp; '+pct(series[i].at(-1))+'</span>').join('')+'<span class="corrCaption">Price change from first shared close</span>';
       const saved=rows.map(r=>r.offline).filter(Boolean);
@@ -476,6 +484,86 @@ window.market=(()=>{
     }
     syncFields();compare();
   };
+  const corrText=v=>v==null?'—':Math.abs(v)<.005?'0.00':(v>0?'+':'')+v.toFixed(2);
+  function details(result,names){
+    const [a,b]=names.map(esc),n=result.first.length;
+    const moves=M.timing(result,0);
+    const countText=num=>num+(num===1?' move':' moves');
+    const rate=num=>(100*num/n).toFixed(1)+'%';
+    const max=Math.max(0,Math.min(21,n-10));
+    const summary=Math.abs(result.score)<.005?'There was almost no linear relationship.':
+      result.score>0?'Above-average returns in one asset tended to coincide with above-average returns in the other.':
+      'Above-average returns in one asset tended to coincide with below-average returns in the other.';
+    dialog('Correlation details',`<div id="corrStudy">
+      <div class="row"><strong>${a} &amp; ${b}</strong><span>${fmt(result.dates[0])} – ${fmt(result.dates.at(-1))} · ${n} matched moves${n<30?" · Small sample":""}</span></div>
+      <div class="analysisCards">
+        <div>Same session<b>${corrText(result.score)}</b>${M.direction(result.score)}</div>
+        <div>Moved together<b>${rate(moves.same)}</b>${countText(moves.same)}</div>
+        <div>Moved opposite<b>${rate(moves.opposite)}</b>${countText(moves.opposite)}</div>
+        <div>At least one flat<b>${rate(moves.flat)}</b>${countText(moves.flat)}</div>
+      </div>
+      <p>${summary} Pearson correlation measures how returns vary together, including the size of each move.</p>
+      <div class="row analysisHead"><h3>Does one move first?</h3><div class="segments" id="leadSide"><button data-id="a">${a} first</button><button data-id="b">${b} first</button></div></div>
+      <div id="lagView"></div>
+      <div class="row analysisHead"><h3>Does the relationship last?</h3><div class="segments" id="rollSize">${[10,20,60,120].map(k=>'<button data-id="'+k+'" '+(n<k?'disabled':'')+'>'+k+' moves</button>').join('')}</div></div>
+      <div id="rollView"></div>
+      <details id="corrMethod"><summary>How to read the numbers</summary><p>We match shared closing dates before calculating percentage returns. A delay of one compares a return with the other asset’s next return. Missing dates and holidays can make a step longer than one day. The selected delay shows the average single-session return of the second asset when the first rose or fell, with counts in parentheses. Flat first moves are excluded from those averages. The stability chart uses consecutive overlapping windows of same-session returns.</p>
+      <p>Strength labels use the absolute score. Below 0.30 is weak, 0.30 to under 0.70 moderate, and 0.70 or more strong. Near zero means the score rounds to zero. These are descriptive labels. A dash indicates insufficient variation. Flat moves count in the score.</p></details>
+      <small>Closing times can differ. Testing many delays can produce chance patterns. Historical correlation cannot establish cause or guarantee a future move.</small>
+    </div>`);
+    let side='a',delay=Math.min(1,max),windowSize=n>=20?20:10;
+    function drawTiming(){
+      segments('leadSide',side);
+      if(!max){put('lagView','Choose a longer range for at least 10 matched returns after shifting.');return}
+      const [early,late]=side==='a'?[a,b]:[b,a];
+      const ordered=side==='a'?result:{first:result.second,second:result.first};
+      const stats=Array.from({length:max+1},(_,i)=>M.timing(ordered,i));
+      const v=stats[delay];
+      const timing=delay?early+' → '+late+' · '+delay+' session'+(delay===1?'':'s')+' later':'Same session';
+      const interpretation=v.score==null?'One series has no variation.':Math.abs(v.score)<.1?'Little linear association at this delay.':
+        'Higher '+early+' returns were associated with '+(v.score>0?'higher ':'lower ')+late+' returns'+(delay?' later.':' over the same interval.');
+      const avg=g=>g.count?pct(g.mean)+' ('+g.count+')':'—';
+      $('lagView').innerHTML=`<div class="lagReadout" aria-live="polite"><b>${corrText(v.score)}</b><div><strong>${timing} · ${M.direction(v.score)}</strong><br>${interpretation}</div><span>${v.n} pairs${v.n<30?'<br>Small sample':''}</span></div>
+        <div class="lagBars">${stats.map(s=>`<button data-lag="${s.delay}" aria-pressed="${delay===s.delay}" title="${s.delay} sessions · ${corrText(s.score)} · ${s.n} pairs"><span><i style="height:${Math.abs(s.score)*48}%;${s.score>=0?'bottom:50%':'top:50%;background:#7972bf'}"></i></span>${s.score==null?'—':s.delay}</button>`).join('')}</div>
+        <div class="row lagCaption"><span>Click a delay in shared sessions · 0 is the same session</span><span>Above zero is positive · Below is negative</span></div>
+        <div class="conditional"><strong>${late} average return</strong><span>${early} up <b>${avg(v.up)}</b></span><span>${early} down <b>${avg(v.down)}</b></span></div>`;
+    }
+    function drawStability(){
+      segments('rollSize',String(windowSize));
+      const points=M.rolling(result,windowSize);
+      const values=points.map(v=>v.score).filter(v=>v!=null);
+      if(!values.length){put('rollView','Choose a longer period with more variation for a rolling score.');return}
+      const x=i=>points.length===1?350:700*i/(points.length-1);
+      const y=v=>46-43*v;
+      const path=points.map(({score},i)=>score==null?'':(points[i-1]?.score==null?'M':'L')+x(i)+','+y(score)).join(' ');
+      const last=points.at(-1);
+      $('rollView').innerHTML=`<div class="row rollNumbers"><span>Latest <b>${corrText(last.score)}</b></span><span>Low <b>${corrText(Math.min(...values))}</b></span><span>High <b>${corrText(Math.max(...values))}</b></span><span>Positive in ${values.filter(v=>v>0).length} of ${values.length} windows</span></div>
+      <div class="rollLine"><div>+1<br>0<br>−1</div><svg viewBox="0 0 700 92" preserveAspectRatio="none" role="img" aria-label="Rolling same-session Pearson correlation"><path stroke="#bdcbc6" stroke-dasharray="4 4" d="M0 46H700"/><path d="${path}" fill="none" stroke="#147f69" stroke-width="2"/>${last.score==null?'':'<circle cx="'+x(points.length-1)+'" cy="'+y(last.score)+'" r="3" fill="#147f69"/>'}</svg></div>
+      <div class="row lagCaption"><span>${fmt(points[0].date)}</span><span id="rollLabel">Rolling ${windowSize}-move correlation</span><span>${fmt(last.date)}</span></div>`;
+      const line=$('rollView').querySelector('svg'),label=$('rollLabel'),initial=label.textContent;
+      line.onmousemove=e=>{
+        const rect=line.getBoundingClientRect();
+        const i=Math.max(0,Math.min(points.length-1,Math.round((points.length-1)*(e.clientX-rect.left)/rect.width)));
+        label.textContent=fmt(points[i].date)+' · '+corrText(points[i].score);
+        let marker=line.querySelector('.pointer');
+        if(!marker){
+          marker=document.createElementNS('http://www.w3.org/2000/svg','path');
+          marker.setAttribute('class','pointer');marker.setAttribute('stroke','#153e37');
+          line.append(marker);
+        }
+        marker.setAttribute('d','M'+x(i)+' 0v92');
+      };
+      line.onmouseleave=()=>{label.textContent=initial;line.querySelector('.pointer')?.remove()};
+    }
+    $('lagView').onclick=e=>{
+      const button=e.target.closest('[data-lag]');if(!button)return;
+      delay=Number(button.dataset.lag);drawTiming();
+      $('lagView').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    };
+    bind('leadSide',v=>{side=v;drawTiming()});
+    bind('rollSize',v=>{windowSize=+v;drawStability()});
+    drawTiming();drawStability();
+  }
   function drawPair(){
     const el=$('corrPlot');
     if(!el.clientWidth)return;

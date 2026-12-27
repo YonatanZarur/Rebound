@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://feed.financialjuice.com; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
 <title>Rebound</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="builder.css">
@@ -17,7 +17,7 @@
 <script defer src="guide.js"></script>
 <link rel="stylesheet" href="market.css">
 <script defer src="market-engine.js"></script>
-<script defer src="market.js"></script>
+<script defer src="news.js"></script><script defer src="market.js"></script>
 <link rel="stylesheet" href="workspace.css">
 </head>
 <body>
@@ -27,16 +27,29 @@
 <button data-view="market" class="selected"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 3v10m8-12v13M2 5h4v5H2zM10 3h4v6h-4z" fill="white"/></svg>Chart</button>
 <button data-view="strategy" data-icon="tune" title="Open or close your strategy">Strategy<span data-icon="x"></span></button>
 <button data-view="correlation"><svg width="17" height="16" viewBox="0 0 17 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 5l5 4 5-5 5-2M1 13l5-8 5 6 5-3"/></svg>Correlation</button>
-</nav>
+<button data-view="news">News</button></nav>
 <div class="spacer"></div>
 <button id="browseStocks" class="secondary" data-icon="search">Stocks</button>
 <button id="teach" aria-pressed="true" title="Explain what I click" class="plain"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span id="teachState">Guide on</span></button>
 <button class="plain" id="help" data-icon="help" title="How it works" aria-label="How it works"></button>
-<button class="plain" id="library" data-icon="folder" title="Saved strategies" aria-label="Saved strategies">Library</button>
+
 </header>
+<div class="workspace" id="newsWorkspace" hidden>
+<div id="newsHead" class="row">
+<h2>News</h2><div id="newsMode" class="segments"><button data-mode="watch" class="active" aria-pressed="true">My stocks</button><button data-mode="market" aria-pressed="false">Market · FinancialJuice</button></div>
+<div class="spacer"></div><span id="newsStatus" role="status"></span><button class="secondary" id="newsRefresh" data-icon="refresh">Refresh</button></div>
+<div id="watchNews" class="newsGrid">
+<div class="card newsBox newsRail"><div class="row"><h2>Saved stocks</h2><button class="link" id="newsManage">Manage</button></div>
+<div id="newsSymbols" aria-label="Filter news by saved stock"></div>
+<small>Star a ticker in Chart or Stocks to follow it here.</small></div>
+<div class="card newsBox"><div class="row"><div class="segments" id="newsFilters"><button data-scope="direct">Company news</button><button data-scope="related">Related</button></div><small>Yahoo Finance</small></div>
+<div id="newsHint"></div><div id="newsList"></div></div></div>
+<div class="card newsBox" id="marketNews" hidden><div class="row"><h2>Market-wide headlines</h2><button class="link" id="fjOpen">FinancialJuice ↗</button></div>
+<small>FinancialJuice covers the whole market. Saved-stock filters do not apply here. Provider delays may apply.</small>
+<div id="fj"></div></div></div>
 <div class="workspace" id="marketWorkspace">
 <div class="quoteRow">
-<div class="instrument"><button id="chooseTicker" title="Choose a stock (⌘K)"><span id="marketSymbol">…</span><span data-icon="down"></span></button><div id="marketName"></div></div>
+<button id="saveTicker" title="Save stock for news">☆</button><div class="instrument"><button id="chooseTicker" title="Choose a stock (⌘K)"><span id="marketSymbol">…</span><span data-icon="down"></span></button><div id="marketName"></div></div>
 <div class="headline"><b id="lastPrice">—</b><div id="dayChange"></div></div>
 <div id="quickStats"></div>
 <button id="moreStock" class="secondary" data-icon="info">All stats</button>
@@ -74,15 +87,17 @@
 <datalist id="localStocks"></datalist>
 <button class="primary">Compare</button><div class="spacer"></div><div class="segments" id="corrRange"><button type="button" data-id="1M">1M</button><button type="button" data-id="3M">3M</button><button type="button" data-id="6M">6M</button><button type="button" data-id="1Y">1Y</button><button type="button" data-id="2Y">2Y</button><button type="button" data-id="5Y">5Y</button></div></form>
 <div id="corrStatus" role="status"></div><div id="corrKey"></div><div id="corrBox"><canvas id="corrPlot" role="img" aria-label="Price changes from the first common close"></canvas></div>
-<div id="corrNote"></div>
+<div class="row" id="corrFoot"><div id="corrNote"></div><button class="secondary" id="corrDetails" data-icon="tune" disabled>Timing &amp; details</button></div>
 </div>
 </div>
 <div class="workspace" id="strategyWorkspace" hidden>
 <aside id="sidebar">
 <div class="row strategyTitle"><h2>Strategy</h2><div class="spacer"></div>
+<button class="plain" id="library" data-icon="folder" title="Saved strategies" aria-label="Saved strategies">Saved</button>
 <button id="createStrategy" class="link" title="Create strategy" aria-label="Create strategy">＋ New</button>
 <button id="hideSidebar" class="plain" title="Hide strategy controls" aria-label="Hide strategy controls" data-icon="panel"></button></div>
-<div class="selectbox"><span data-icon="tune"></span><select aria-label="Example strategy" id="preset"><option value="6" id="customOption" disabled hidden>My strategy</option><optgroup label="Swing trading"><option value="3">RSI pullback</option><option value="4">Channel breakout</option><option value="5">Moving average cross</option></optgroup><optgroup label="Original strategies"><option value="0">IREN rebound</option><option value="1">NVDA consolidation</option><option value="2">Percentage pullback</option></optgroup></select><span data-icon="down"></span></div>
+<details id="presetMenu"><summary id="preset"><span data-icon="tune"></span><span id="presetLabel"></span><span data-icon="down"></span></summary>
+<div id="presetList"></div></details>
 <button class="primary" id="editStrategy" data-icon="tune" hidden>Edit conditions</button>
 
 <div class="row setting" id="sizing"><label for="sizeMode">Per trade</label>

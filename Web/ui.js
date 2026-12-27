@@ -45,6 +45,7 @@ function segments(id,value){
   for(const b of $(id).children){b.classList.toggle('active',b.dataset.id===value);b.setAttribute('aria-pressed',b.dataset.id===value)}
 }
 function dialog(title,html){
+  $('modal').classList.toggle('correlationDetails',title==='Correlation details');
   $('modal').classList.toggle('building',title==='Create strategy'||title==='Edit strategy');
   $('modal').classList.toggle('swing',title==='Compare swing strategies');
   $('modal').classList.toggle('intraday',title==='Beat the Market');
@@ -187,7 +188,7 @@ function sync(){
     $(k).value=Number.isFinite(p[k])?p[k]:'';
   }
   for(const k of ['prior','stop'])$(k).checked=p[k];
-  $('preset').value=String(p.preset);Swing.syncFields();
+  Swing.syncFields();
   segments('mode',p.mode);segments('unit',p.unit);segments('period',p.period);segments('chartMode',chartMode);
   show('range',p.mode==='range');show('dropFields',p.mode==='drop');show('priorSection',p.mode==='range');show('priorDetails',p.prior);
   $('price').parentNode.hidden=p.unit!=='$';$('gain').parentNode.hidden=p.unit==='$';
@@ -200,10 +201,10 @@ function sync(){
 function update(){
   if(!data)return;
   expanded=-1;visibleRows=100;r=null;
-  Swing.refresh();Builder.sidebar();briefRules();
+  Swing.refresh();Builder.sidebar();briefRules();presetLabel();
   put('filterStatus',filterLabel(p));
   $('filters').classList.toggle('enabled',filtering(p));
-  $('preset').value=String(p.preset);
+  
   put('symbol',data.symbol);put('name',data.name);put('source',data.source);
   $('refresh').title=data.source==='CSV'?'Imported data. Import under a new label to update.':'Refresh '+data.symbol+' prices from Yahoo Finance';
   show('refresh',data.source!=='CSV');
@@ -372,21 +373,52 @@ async function load(symbol,next=p,refresh=false){
     if(id!==loadID)return;
     apply(d,refresh?p:next,cached?null:text);
     if(refresh)toast(symbol+' updated through '+fmt(d.bars.at(-1).d));
-  }catch(e){if(id===loadID){error(e);$('preset').value=String(p.preset)}}
+  }catch(e){if(id===loadID){error(e);presetLabel()}}
   finally{if(id===loadID){$('refresh').disabled=false;if($('go')){$('go').disabled=false;put('go','Add & open')}}}
 }
-$('preset').onchange=()=>{
-  const i=Number($('preset').value),next=Swing.preset(i);
+function choosePreset(i){
+  const next=Swing.preset(i);
   if(data&&next.symbol===data.symbol){p=next;sync();$('main').scrollTop=0}
   else load(next.symbol,next);
 };
+
+function presetLabel(){
+  const hidden=state.hiddenPresets||[];
+  put('presetLabel',p.mode==='custom'?'Custom strategy':hidden.includes(p.preset)?'Current rules':Engine.names[p.preset]);
+}
+function renderPresets(){
+  const hidden=state.hiddenPresets||[];
+  const group=(title,ids)=>ids.length?'<small>'+title+'</small>'+ids.map(i=>{
+    const name=esc(Engine.names[i]);
+    return '<div class="row"><button data-choose="'+i+'" aria-pressed="'+(p.preset===i)+'">'+name+'</button>'+
+      '<button data-remove="'+i+'" title="Remove '+name+' from dropdown" aria-label="Remove '+name+' from dropdown">−</button></div>';
+  }).join(''):'';
+  const visible=i=>!hidden.includes(i);
+  $('presetList').innerHTML=group('Swing trading',[3,4,5].filter(visible))+group('Original strategies',[0,1,2].filter(visible))+
+    (hidden.length?'<details id="removedPresets"><summary>Removed examples · '+hidden.length+'</summary>'+
+      hidden.map(i=>'<div class="row"><span>'+esc(Engine.names[i])+'</span><button class="link" data-restore="'+i+'">Restore</button></div>').join('')+'</details>':'');
+}
+const presetMenu=$('presetMenu');
+presetMenu.ontoggle=()=>{if(presetMenu.open)renderPresets()};
+$('presetList').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const {choose,remove,restore}=b.dataset;
+  if(choose!=null){presetMenu.open=false;choosePreset(+choose);return}
+  const hidden=state.hiddenPresets||[];
+  state.hiddenPresets=remove!=null?[...hidden,+remove]:hidden.filter(i=>i!==+restore);
+  persist();presetLabel();renderPresets();
+  if(restore!=null&&$('removedPresets'))$('removedPresets').open=true;
+  toast(remove!=null?'Removed from dropdown. Your test and saved copies are unchanged.':'Example restored');
+};
+document.addEventListener('click',e=>{if(!presetMenu.contains(e.target))presetMenu.open=false},true);
+presetMenu.onkeydown=e=>{if(e.key==='Escape'){presetMenu.open=false;$('preset').focus()}};
 $('reset').onclick=()=>{p=Swing.preset(p.preset,true);sync();toast('Original rules restored. Dates and funding kept.')};
 $('refresh').onclick=()=>load(data.symbol,p,true);
 const examples=['IREN','NVDA','AMD','TSLA','MARA','AAPL','MSFT','AMZN','META','COIN','JPM','KO'];
-function stockPicker(){
-  let tab='recommended',list=[];
+function stockPicker(initial){
+  let tab=initial==='saved'?'saved':'recommended',list=[];
   dialog('Choose a stock',`<form class="row" id="searchStock"><input class="textbox" id="query" placeholder="Enter a US ticker, e.g. NFLX" maxlength="15" required autofocus><button class="primary" id="go">Add &amp; open</button></form>
-  <div class="tabs" id="stockTabs"><button data-id="recommended">Recommended stocks</button><button data-id="mine">My stocks</button><button id="import">Import CSV</button></div>
+  <div class="tabs" id="stockTabs"><button data-id="recommended">Examples</button><button data-id="saved">Saved</button><button data-id="mine">Recent</button><button id="import">Import CSV</button></div>
   <p id="stockHint"></p><div id="choices">Checking local prices…</div>`);
   const host=$('choices'),query=$('query');
   query.focus();
@@ -396,13 +428,13 @@ function stockPicker(){
     segments('stockTabs',tab);
     const q=query.value.trim().toUpperCase();
     const matches=list.filter(d=>d.symbol.includes(q)||d.name.toUpperCase().includes(q));
-    let visible=matches.filter(d=>tab==='mine'?stars().includes(d.symbol)||state.recent.some(v=>v.symbol===d.symbol):examples.includes(d.symbol));
+    let visible=matches.filter(d=>tab==='saved'?stars().includes(d.symbol):tab==='mine'?stars().includes(d.symbol)||state.recent.some(v=>v.symbol===d.symbol):examples.includes(d.symbol));
     if(tab==='recommended')visible.sort((a,b)=>(b.entries??-1)-(a.entries??-1));
     else visible.sort((a,b)=>Number(stars().includes(b.symbol))-Number(stars().includes(a.symbol)));
-    put('stockHint',tab==='mine'?'Starred stocks first, then your previously opened tickers and CSVs.':'Examples for backtesting, sorted by simulated buys with your current rules and dates. These are not investment picks.');
+    put('stockHint',tab==='saved'?'Star a stock under Examples or Recent to follow it in News. Click its star again to remove it.':tab==='mine'?'Starred stocks first, then your previously opened tickers and CSVs.':'Examples for backtesting, sorted by simulated buys with your current rules and dates. These are not investment picks.');
     host.innerHTML=visible.map(d=>{
       const marked=stars().includes(d.symbol);
-      return `<div class="choice"><button class="favorite" data-star="${esc(d.symbol)}" aria-label="Favorite ${esc(d.symbol)}" aria-pressed="${marked}" title="Pin to My stocks">${marked?'★':'☆'}</button>
+      return `<div class="choice"><button class="favorite" data-star="${esc(d.symbol)}" aria-label="Favorite ${esc(d.symbol)}" aria-pressed="${marked}" title="Save or remove from News">${marked?'★':'☆'}</button>
         <button class="pick" data-symbol="${esc(d.symbol)}"><b>${esc(d.symbol)}</b><span>${esc(d.name)}<small>${d.last?'Last close '+price(d.last)+' · '+fmt(d.date):'Local history'}</small></span><span class="freq">${d.entries==null?'—':d.entries+' '+(d.entries===1?'buy':'buys')}</span></button></div>`;
     }).join('')||'<p>No matches here. Enter a US ticker above to download its daily history, or import a CSV.</p>';
   }
@@ -421,7 +453,7 @@ function stockPicker(){
     if(b.dataset.symbol)return choose(b.dataset.symbol);
     const sym=b.dataset.star;
     state.favorites=stars().includes(sym)?stars().filter(s=>s!==sym):[sym,...stars()];
-    persist();render();
+    persist();render();News.sync();
     window.reboundGuide?.opened('My stocks');
   };
   const symbols=[...new Set([...stars(),...state.recent.map(d=>d.symbol),...examples])];
@@ -463,7 +495,7 @@ $('save').onclick=()=>{
   $('content').querySelector('form').onsubmit=e=>{
     e.preventDefault();const name=$('label').value.trim();if(!name)return error('Give this strategy a name.');
     if(p.mode==='custom'){p=Builder.copyAs(p,name);Builder.sidebar()}
-    state.saved.unshift({name,p:{...p}});persist();closeDialog();toast('Saved to Library → My strategies');
+    state.saved.unshift({name,p:{...p}});persist();closeDialog();toast('Saved to Strategy → Saved');
   };
 };
 $('library').onclick=()=>{
@@ -502,7 +534,7 @@ $('export').onclick=async()=>{
   try{if(await native('export',{symbol:p.symbol,text:lines.map(l=>l.join(',')).join('\r\n')}))toast('Trades exported')}catch(e){error(e)}
 };
 $('help').onclick=()=>dialog('How Rebound works',`<h3>Explore the chart</h3><p>Click the ticker or press ⌘K to change stocks. The top row sets the time in each candle. The bottom row sets the time shown across the chart. Drag to move, scroll to zoom and double-click to reset. The chart checks Yahoo Finance when you open or refresh a ticker and about every five minutes during regular trading hours. Missing bars means gaps in intraday data. Quotes may be delayed. An unfinished candle can still change. Strategy and Correlation use completed sessions only.</p><h3>Start with a pattern</h3><p>Open Strategy and pick an example on the left. Click the stock symbol (⌘K) to try another ticker with the same rules. Change any field to rerun the test. Use the calendar to try dates outside the period where you spotted the pattern.</p>
-<h3>Currency comparisons</h3><p>Open Correlation to compare two stocks, a stock and a currency, or two currencies. Choose EUR/USD, GBP/USD, USD/JPY or DXY. Swap sides to reverse the averages. DXY measures the dollar against a basket of six currencies. Each move runs from one shared closing date to the next. Positive scores indicate that returns tended to move together. Negative scores indicate opposite movement. The up and down averages omit dates when the second asset was unchanged. Closing times can differ, and a shared move does not establish a cause.</p><h3>Strategy controls</h3><p>Expand Buy rules or Sell rules to change the test. Click New to create a strategy. Library → My strategies reveals saved names. The panel icon hides or restores your controls. Click Trades for a complete list.</p><h3>Create a strategy</h3><p>Check one or more indicators on each side. All requires every checked rule on the same close. Any requires at least one. A cross means the relationship changed today. Price targets, stops and the time limit can each trigger an exit independently. Click a trade to see the matching rules.</p><h3>Swing trading</h3><p>Choose Compare to test different entries or vary just the maximum hold. One and two months use 21 and 42 trading sessions. You can edit the day count directly. Turn off the indicator exit, take profit and stop to isolate the effect of time. Indicator windows can use history before your test dates. RSI uses Wilder smoothing. Channel levels exclude the signal day. Moving averages use closing prices.</p><p>These examples adapt Connors’ RSI pullback and conventional channel and moving-average rules described by StockCharts ChartSchool. The settings are illustrative. Compare costs and drawdowns on fresh dates before drawing conclusions.</p><h3>What counts as a dip?</h3><p>Each daily close must be inside your buy range for the chosen number of consecutive sessions. A week is usually five trading days. An earlier range requires a separate streak entirely within the lookback before those days. For a percentage drop, each close must be at least that far below the highest close of the preceding lookback. Weekends and missing rows do not count as sessions.</p>
+<h3>Currency comparisons</h3><p>Open Correlation to compare two stocks, a stock and a currency, or two currencies. Choose EUR/USD, GBP/USD, USD/JPY or DXY. Swap sides to reverse the averages. DXY measures the dollar against a basket of six currencies. Each move runs from one shared closing date to the next. Positive scores indicate that returns tended to move together. Negative scores indicate opposite movement. The up and down averages omit dates when the second asset was unchanged. Open Timing &amp; details to compare delays and rolling scores. Click a bar to see what happened after the first asset moved. Closing times can differ, and a shared move does not establish a cause.</p><h3>Strategy controls</h3><p>Expand Buy rules or Sell rules to change the test. Click New to create a strategy. Strategy → Saved reveals your library. Open the strategy dropdown and click the minus beside an example to remove it. Restore brings it back. The panel icon hides or restores your controls. Click Trades for a complete list.</p><h3>Create a strategy</h3><p>Check one or more indicators on each side. All requires every checked rule on the same close. Any requires at least one. A cross means the relationship changed today. Price targets, stops and the time limit can each trigger an exit independently. Click a trade to see the matching rules.</p><h3>Swing trading</h3><p>Choose Compare to test different entries or vary just the maximum hold. One and two months use 21 and 42 trading sessions. You can edit the day count directly. Turn off the indicator exit, take profit and stop to isolate the effect of time. Indicator windows can use history before your test dates. RSI uses Wilder smoothing. Channel levels exclude the signal day. Moving averages use closing prices.</p><p>These examples adapt Connors’ RSI pullback and conventional channel and moving-average rules described by StockCharts ChartSchool. The settings are illustrative. Compare costs and drawdowns on fresh dates before drawing conclusions.</p><h3>What counts as a dip?</h3><p>Each daily close must be inside your buy range for the chosen number of consecutive sessions. A week is usually five trading days. An earlier range requires a separate streak entirely within the lookback before those days. For a percentage drop, each close must be at least that far below the highest close of the preceding lookback. Weekends and missing rows do not count as sessions.</p>
 <h3>Rebound filters</h3><p>These daily rules adapt sections 3 and 4.2 of <i>Beat the Market</i> by Zarattini, Aziz and Barbon (September 22, 2025, SSRN 4824172). The paper follows SPY intraday in both directions. Rebound only buys, uses daily closes and keeps your sell rules. It does not simulate their intraday VWAP exits or leverage.</p>
 <p>NR4 or NR7 requires the final setup day to have the narrowest high-to-low range over four or seven sessions, allowing ties. Triangle requires a high below both preceding highs and a low above both preceding lows. The filter applies when the setup qualifies, before any wait.</p>
 <p>Wait for strength checks the following sessions. The close must exceed both the setup close and the higher of today’s open or yesterday’s close increased by the strength multiple times the prior 14 sessions’ average absolute open-to-close move. A full 14 prior sessions within the test are required. With a $100 reference and a 2% typical move, the 1× band is $102. A qualifying close triggers a buy at the next open, which can be outside your buy zone.</p>
