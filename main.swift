@@ -89,7 +89,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL==true,
               let msg=message.body as? [String:Any], let op=msg["op"] as? String else {reply(nil,"Unrecognized request");return}
         let symbol=msg["symbol"] as? String ?? ""
-        if ["read","download","cache","export","intraday","minuteCache","minuteSave"].contains(op) && symbol.range(of:"^[A-Z][A-Z0-9.-]{0,14}$",options:.regularExpression)==nil {reply(nil,"Check the ticker.");return}
+        if ["read","download","news","cache","export","intraday","minuteCache","minuteSave"].contains(op) && symbol.range(of:"^[A-Z][A-Z0-9.-]{0,14}$",options:.regularExpression)==nil {reply(nil,"Check the ticker.");return}
         let cache=base.appendingPathComponent(symbol+".json")
         let state=base.appendingPathComponent("settings-v1.json")
         do{
@@ -113,6 +113,23 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
                 guard let str=msg["text"] as? String else{reply(nil,"Missing data");return}
                 #if !QA
                 try str.write(to:op=="save" ? state : cache,atomically:true,encoding:.utf8)
+                #endif
+                reply(true,nil)
+            case "news":
+                guard !symbol.hasSuffix("-CSV") else {reply(nil,"Local data only");return}
+                var req=URLRequest(url:URL(string:"https://query1.finance.yahoo.com/v1/finance/search?q=\(symbol)&newsCount=20&quotesCount=0")!)
+                req.setValue("Mozilla/5.0",forHTTPHeaderField:"User-Agent")
+                network.dataTask(with:req){d,response,_ in
+                    DispatchQueue.main.async {
+                        if (response as? HTTPURLResponse)?.statusCode==200,let d=d,d.count<1500000,let text=String(data:d,encoding:.utf8){reply(text,nil)}
+                        else {reply(nil,"News unavailable")}
+                    }
+                }.resume()
+            case "article":
+                guard let raw=msg["url"] as? String,let url=URL(string:raw),url.scheme=="https",url.user==nil,url.password==nil,url.port==nil,
+                    let host=url.host,["finance.yahoo.com","www.financialjuice.com"].contains(host) else {reply(nil,"Unsupported news link");return}
+                #if !QA
+                NSWorkspace.shared.open(url)
                 #endif
                 reply(true,nil)
             case "currency":

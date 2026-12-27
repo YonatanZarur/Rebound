@@ -2,9 +2,23 @@
 
 Rebound is a local Apple Silicon macOS app for testing a long-only trading idea on one stock at a time. The included IREN and NVDA histories come from the Yahoo Finance daily chart feed through December 24, 2026. They are examples, and their default thresholds are editable assumptions.
 
-## Correlation and Strategy in version 2.2
+## News in version 2.5
+
+Star a ticker in Chart or Stocks to follow it. Stocks → Saved lists your favorites. News checks Yahoo Finance for up to 20 recent results per saved ticker on opening and every five minutes while visible. Local CSV labels are excluded. News opens on My stocks. Company news requires a name, brand or ticker match in the headline. Related contains other stories tagged with the saved stock by Yahoo Finance. Select a symbol on the left to filter both categories. A story about more than one saved stock appears once in the combined view. Classification can miss or misidentify stories. Click a headline to open it in your browser.
+
+FinancialJuice supplies a market-wide Headlines widget that loads only when you open News → Market. The widget is removed when you leave Market. Its coverage and timing are controlled by the provider. The watchlist is stored locally, and ticker queries go to Yahoo Finance. News requires internet access and is independent of backtests.
+
+## Correlation and Strategy in version 2.3
 
 In **Correlation** choose **Stock vs stock**, **Stock vs currency** or **Currency vs currency**. Enter a ticker and press Return or choose a currency from the dropdown to update the chart. The arrow button swaps the assets. The correlation stays the same, while the averages show how the new first asset performed when the second rose or fell. Choose a lookback from one month to five years.
+
+Open **Timing & details** for a breakdown of direction and timing. The same-session score is Pearson correlation of paired returns. Absolute scores below 0.30 are labeled weak, 0.30 to under 0.70 moderate, and 0.70 or above strong. Scores that round to zero display as near zero. These cutoffs are descriptive choices. Direction counts classify intervals with either return equal to zero as flat.
+
+Select which asset moves first and click a delay from 0 to 21 shared sessions. Delay 1 compares the earlier asset’s return with the other asset’s next single-session return. The averages show the later asset’s return grouped by up or down moves in the earlier asset, with group counts. Each delay needs at least 10 pairs. Fewer than 30 pairs trigger a small-sample warning. Missing dates can lengthen an interval. Closing times can differ. Trying many delays can make random patterns look meaningful. This view describes historical relationships and does not place orders or change a strategy.
+
+The lower chart shows rolling same-session correlations over 10, 20, 60 or 120 moves. Hover over the line for the date and score. Windows overlap. A dash or gap means an asset lacked variation.
+
+To remove an example from the **Strategy** dropdown, click its minus button. The choice is stored locally. **Removed examples → Restore** puts it back. Removing an example preserves the current test and any saved copies. To delete a saved copy, use the trash button in **Strategy → Saved → My strategies**, then confirm.
 
 EUR/USD and GBP/USD measure dollars per euro or pound. USD/JPY measures yen per dollar. A rising pair means its first currency gained relative to the second. DXY is the US Dollar Index. It represents a basket of currencies. The [CME Group guide](https://www.cmegroup.com/education/courses/introduction-to-fx/understanding-fx-quote-conventions) explains FX quotes.
 
@@ -12,11 +26,11 @@ EUR/USD and GBP/USD measure dollars per euro or pound. USD/JPY measures yen per 
 - The chart starts both lines at zero. The score measures Pearson correlation of percentage returns between consecutive shared dates. Values near +1 indicate similar moves, values near −1 indicate opposite moves, and zero indicates little linear relationship. The averages group returns of the first asset according to whether the second rose or fell over the same interval. Unchanged moves in the second asset count toward the score only.
 - Read **Shared dates** to check actual coverage. Gaps can make a move span several days. Rebound excludes weekends and the current session date in London for FX and New York for DXY. Stock and index closes can occur at different times. This comparison measures a historical relationship and cannot establish causation.
 
-**Strategy** keeps trade size and rule summaries visible. Click **Buy rules**, **Sell rules**, **Test settings**, or **Trades** for details. Open **Trades** for CSV export. The panel icon hides the sidebar and **Rules** restores it. **Library → My strategies** shows saved names. **Library → Intraday examples** contains Beat the Market and the QQQ replay.
+**Strategy** keeps trade size and rule summaries visible. Click **Buy rules**, **Sell rules**, **Test settings**, or **Trades** for details. Open **Trades** for CSV export. The panel icon hides the sidebar and **Rules** restores it. **Strategy → Saved → My strategies** shows saved names. **Strategy → Saved → Intraday examples** contains Beat the Market and the QQQ replay.
 
 ## Build a custom strategy in version 2.0
 
-Open **Strategy → New**, or **Library → Create strategy**. The builder uses the current ticker, dates, fees and position size. Use the selector to start with a blank list, a starter idea, or your current daily setup when supported. The original rebound filters with delayed confirmation or narrow ranges remain in the preset editor. Click **Find indicator** to search both lists. Filtering never turns off a checked condition.
+Open **Strategy → New**, or **Strategy → Saved → Create strategy**. The builder uses the current ticker, dates, fees and position size. Use the selector to start with a blank list, a starter idea, or your current daily setup when supported. The original rebound filters with delayed confirmation or narrow ranges remain in the preset editor. Click **Find indicator** to search both lists. Filtering never turns off a checked condition.
 
 - **Buy** and **Sell** have separate All and Any switches. All requires every checked condition at the same close. Any requires at least one checked condition. Plus adds a second independently editable instance of that indicator. Uncheck a row to exclude it.
 - **Buy streak** counts consecutive qualifying closes while flat. A crossing occurs only on the transition day. Buy streaks longer than one day rarely make sense for a single crossover.
@@ -112,12 +126,12 @@ Use the purple Average price menu on Share price. Each moving average uses the l
 
 ## Beat the Market in version 1.6
 
-Open Library → Intraday examples and choose Beat the Market. This permanent preset has its own saved settings. The default test uses offline five-minute SPY data from Yahoo Finance. Load ticker requests another US ticker and Refresh replaces its intraday cache. Daily rules and CSV imports are independent. Choose a date to review fills in Eastern time or export all trades. Save settings persists this configuration. Restore SPY defaults resets the preview.
+Open Strategy → Saved → Intraday examples and choose Beat the Market. This permanent preset has its own saved settings. The default test uses offline five-minute SPY data from Yahoo Finance. Load ticker requests another US ticker and Refresh replaces its intraday cache. Daily rules and CSV imports are independent. Choose a date to review fills in Eastern time or export all trades. Save settings persists this configuration. Restore SPY defaults resets the preview.
 
 Adapted from [Zarattini, Aziz and Barbon, September 2025](https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf). Only complete 09:30–16:00 sessions are retained. After gaps, the previous complete close is used. The default uses 14 past sessions of absolute moves at each clock time with gap-adjusted bands. Decisions at 10:00 through 15:30 every half hour use completed bars and fill at the next open. All exposure ends at the 16:00 close. VWAP approximates traded value from volume times the mean of high, low and close per five-minute bar. Both long and short trades are enabled. Commission and slippage together cost $0.0045 per share per side. Fixed sizing uses start-of-day equity divided by opening price, rounded down. Optional dynamic sizing targets 2% daily volatility with a 4× cap and one additional warm-up session. This simulation omits margin constraints, borrowing costs, dividends and taxes. Drawdown measures end-of-day equity. The sample is short and uses different data from the original one-minute backtest.
 
 ## QQQ three-year test
 
-Under Library → Intraday examples, QQQ · 3-year test starts an independent $5,000, fixed 1× run with the standard 14-session lookback, long and short entries, current band and VWAP exits and $0.0045 per share each way. Click a date on the account chart to inspect that session. This replay does not overwrite saved settings.
+Under Strategy → Saved → Intraday examples, QQQ · 3-year test starts an independent $5,000, fixed 1× run with the standard 14-session lookback, long and short entries, current band and VWAP exits and $0.0045 per share each way. Click a date on the account chart to inspect that session. This replay does not overwrite saved settings.
 
 This is an approximate Nasdaq-100 ETF study. The offline archive uses Dukascopy QQQUSUSD ETF CFD bid candles from the public historical data feed. Five-minute bars aggregate minutes in regular New York trading sessions. The volume field represents the quote feed, not exchange-traded volume. Using bids for both directions excludes the market spread. VWAP and execution can therefore differ from ETF transaction data. The historical window starts December 26, 2023, with earlier sessions for warm-up. Shortened sessions and sessions with missing opening or final-minute activity or more than five inactive minutes are omitted. The previous included close is used after gaps. Returns are hypothetical and exclude dividends, financing and taxes. The chart uses daily ending equity and a fractional buy-and-hold price comparison.

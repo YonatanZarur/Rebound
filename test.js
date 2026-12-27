@@ -530,3 +530,76 @@ test('all bundled FX, dollar index and stock combinations match shared dates and
     }
   }
 });
+
+test('timing identifies a known delay and keeps aligned session counts in either direction',()=>{
+  const first=[.01,-.07,.06,.02,-.02,.08,.04];
+  const second=[.06,-.04,...first.slice(0,-2).map(x=>-x)];
+  const pair={first,second};
+  const t=marketMath.timing(pair,2);
+  approx(t.score,-1);assert.equal(t.n,5);
+  assert.equal(t.opposite,5);assert.equal(t.same,0);
+  assert.equal(t.up.count,3);approx(t.up.mean,-.03);
+  assert.equal(t.down.count,2);approx(t.down.mean,.045);
+  const reverse=marketMath.timing({first:second,second:first},-2);
+  approx(reverse.score,t.score);assert.deepEqual(reverse.up,t.up);
+  assert.ok(Math.abs(marketMath.timing(pair,-2).score)<.99);
+  assert.equal(marketMath.timing(pair,6),null);
+});
+test('same-session score, flat counts and conditional averages agree with main comparison',()=>{
+  const pair=marketMath.compare(bars([10,11,11,10,11]),bars([10,12,9,9,8]),'All');
+  const t=marketMath.timing(pair,0);
+  approx(t.score,pair.score);assert.deepEqual([t.same,t.opposite,t.flat],[1,1,2]);
+  const reversed=marketMath.timing({first:pair.second,second:pair.first},0);
+  approx(reversed.up.mean,pair.up.avg);approx(reversed.down.mean,pair.down.avg);
+});
+test('rolling correlations use only trailing returns, line up with end dates and skip flat windows',()=>{
+  const pair={first:[0,0,1,2,3],second:[1,2,3,2,1],dates:['a','b','c','d','e','f']};
+  const r=marketMath.rolling(pair,2);
+  assert.equal(r.length,4);assert.equal(r[0].score,null);
+  assert.equal(r[1].date,'d');approx(r[1].score,1);approx(r.at(-1).score,-1);
+  assert.deepEqual(marketMath.rolling(pair,6),[]);
+  assert.equal(marketMath.timing(pair,3).score,null);
+});
+test('correlation direction labels distinguish magnitude from sign',()=>{
+  for(const [x,label] of [[0,'Near zero'],[-.12,'Negative · weak'],[.3,'Positive · moderate'],[-.7,'Negative · strong'],[null,'Unavailable']])
+    assert.equal(marketMath.direction(x),label);
+});
+
+test('stock news separates direct and related articles and drops unrelated, expired and unsafe links',()=>{
+  const {classify}=require('./Web/news');
+  const item={title:'Market summary',providerPublishTime:1770000000,link:'https://finance.yahoo.com/news/test',relatedTickers:['NVDA','AMD']};
+  const rows=classify([item,{...item,title:'Nvidia earnings'},{...item,relatedTickers:['NVDA']},{...item,relatedTickers:['AMD']},{...item,providerPublishTime:1},{...item,link:'https://finance.yahoo.com.example.org/'}],'NVDA','NVIDIA Corporation',1770000010000);
+  assert.deepEqual(rows.map(x=>x.direct),[false,true,false]);
+});
+
+
+test('company news requires an explicit title match even if the publisher tags a single ticker',()=>{
+  const {classify}=require('./Web/news');
+  function check(symbol,name,title,relatedTickers=[symbol]){
+    return classify([{title,relatedTickers,link:'https://finance.yahoo.com/news/item',providerPublishTime:1770000000}],
+                    symbol,name,1770000010000)[0]?.direct;
+  }
+  assert.equal(check('KO','The Coca-Cola Company','The economy slows'),false);
+  assert.equal(check('KO','The Coca-Cola Company','Coca-Cola expands overseas'),true);
+  assert.equal(check('KO','The Coca-Cola Company','NYSE earnings (KO)'),true);
+  assert.equal(check('COIN','Coinbase Global, Inc.','Which coin will double next?'),false);
+  assert.equal(check('COIN','Coinbase Global, Inc.','Coinbase makes a deal'),true);
+  assert.equal(check('AMD','Advanced Micro Devices, Inc.','Advanced AI research advances'),false);
+  assert.equal(check('AMD','Advanced Micro Devices, Inc.','AMD reports results'),true);
+  assert.equal(check('IREN','IREN Limited','Market rallies after Fed minutes'),false);
+  assert.equal(check('NVDA','NVIDIA Corporation','NVDA earnings',[]),true);
+  assert.equal(check('NVDA','NVIDIA Corporation','NVDAX Fund',[]),undefined);
+  assert.equal(check('NVDA','NVIDIA Corporation','Market summary',['SPY']),undefined);
+  assert.equal(check('JPM','JPMorgan Chase & Co.','JP Morgan announces buyback'),true);
+});
+test('watchlist combines direct ticker matches, keeps indirect symbols separate and removes tracking duplicates',()=>{
+  const {groupStories}=require('./Web/news');
+  const base={url:'https://finance.yahoo.com/news/item',time:22};
+  const rows=[{...base,symbol:'KO',direct:false},{...base,symbol:'NVDA',direct:true},
+    {...base,url:base.url+'?ref=feed',symbol:'AMD',direct:true},{...base,symbol:'NVDA',direct:true}];
+  const all=groupStories(rows);
+  assert.equal(all.direct.length,1);assert.equal(all.related.length,0);
+  assert.deepEqual(all.direct[0].symbols,['NVDA','AMD']);
+  const ko=groupStories(rows.filter(row=>row.symbol==='KO'));
+  assert.equal(ko.direct.length,0);assert.deepEqual(ko.related[0].symbols,['KO']);
+});
