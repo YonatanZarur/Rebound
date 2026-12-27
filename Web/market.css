@@ -1,0 +1,77 @@
+#views,.tools,.choices,.quoteRow,.headline,#quickStats,#chartFoot,#ohlc,#maBox,#compareStocks,#corrKey{display:flex;align-items:center}
+#views{gap:4px;margin-left:clamp(10px,2vw,36px);height:100%}
+#views button{height:100%;color:var(--sub);padding:0 13px;position:relative;font-size:14px;font-weight:550}
+#views .selected{color:var(--green)}
+#views .selected:after{content:"";position:absolute;height:3px;background:var(--green);inset:auto 5px 0;border-radius:3px}
+#views button:hover{background:#f7faf9;color:var(--deep)}
+#views button:not(.selected)>span{display:none}
+#header{gap:5px}
+#header .plain{padding-inline:9px}
+#library{color:var(--deep)}
+#marketWorkspace,#correlationWorkspace{flex-direction:column;overflow:auto;font-variant-numeric:tabular-nums}
+#marketWorkspace{background:#fff;padding:0 var(--pad) 16px}
+.quoteRow{gap:clamp(15px,2.6vw,48px);min-height:95px}
+.instrument{min-width:120px;max-width:22vw}
+#chooseTicker,.headline b{font-size:26px;letter-spacing:-.8px;font-weight:650;line-height:1.22}
+#chooseTicker:hover{color:var(--green)}
+#marketName,#dayChange{margin-top:4px;font-size:13px;white-space:nowrap}
+#marketName{color:var(--sub);overflow:hidden;text-overflow:ellipsis}
+.headline{flex-direction:column;align-items:start}
+#dayChange{font-weight:550}
+#quickStats{flex:1;justify-content:space-evenly;border-left:1px solid var(--border);gap:10px;white-space:nowrap}
+#quickStats div{color:var(--sub);font-size:12px}
+#quickStats b{display:block;margin-top:6px;font-size:15px;font-weight:600;color:var(--ink)}
+.chartShell{display:flex;flex-direction:column;flex:1;min-height:315px;border-radius:13px;border:1px solid var(--border);box-shadow:0 2px 6px #16352b05;overflow:hidden}
+.tools,#chartFoot{gap:14px;padding:0 14px;min-height:51px;border-bottom:1px solid var(--border)}
+.choices{gap:3px}
+.choices button,#volumeToggle,#quoteRefresh{border-radius:6px;padding:7px 10px;height:30px;color:#45615c;font-weight:550;font-size:13px}
+.choices button:hover,#volumeToggle:hover{background:#f0f5f3}
+.choices .active,#volumeToggle[aria-pressed=true]{background:#e1f3ec;color:#086c52}
+#chartTypes,#maBox,#scaling{border-left:1px solid var(--border);padding-left:14px}
+.tools svg{width:16px;height:16px}
+#maBox{gap:8px;color:var(--sub)}
+#marketMA{width:auto;font-size:13px;appearance:auto;padding:5px 6px;border-radius:6px;background:#f7f8fc;color:#505caa;border:1px solid #e0e4f1}
+#ohlc{padding:0 20px;min-height:40px;color:var(--sub);gap:18px;font-size:12px}
+#ohlc b{font-weight:570}
+#ohlc .ma{color:#5966b8}
+#canvasBox,#corrBox{position:relative;flex:1;min-height:140px}
+canvas{position:absolute;width:100%;height:100%;top:0;left:0}
+#priceCanvas{cursor:crosshair;touch-action:none}
+#priceCanvas:active{cursor:grabbing}
+#chartFoot{border:0;border-top:1px solid var(--border);min-height:46px;gap:9px}
+#chartFoot button{font-size:12px;padding:6px 9px}
+#scaling button:not(#fitChart){font-size:17px}
+#asOf,#corrNote{font-size:12px;color:var(--sub);line-height:1.45}
+#asOf{text-align:right}
+#moreStrategy{margin-left:auto;margin-right:15px;padding:8px 10px}
+#tickerHeading{min-width:0}
+.tickerline .sub{white-space:nowrap}
+#correlationWorkspace{padding:var(--pad)}
+.correlationBox{width:100%;max-width:1250px;flex:1;min-height:418px;margin:auto;padding:22px 26px;display:flex;flex-direction:column;gap:16px}
+#compareStocks{gap:14px;color:var(--sub)}
+#compareStocks input{max-width:155px;text-transform:uppercase;color:var(--ink);font-weight:600}
+#corrKey{gap:24px;font-weight:600}
+#corrStatus{border-top:1px solid var(--border);padding-top:15px;font-size:14px;color:var(--sub)}
+#corrStatus strong{font-size:28px;margin-right:16px;color:var(--ink);vertical-align:middle}
+.statGrid{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}
+.statGrid>div{padding:12px 0;border-top:1px solid var(--border);font-size:12px;color:var(--sub)}
+.statGrid b{display:block;font-size:17px;margin-top:5px;color:var(--ink);font-weight:600}
+@media(max-width:1120px){
+ #header{padding-right:12px;gap:2px}
+ #views{margin-left:12px}
+ #views button{padding:0 8px;font-size:13px}
+ #views button svg{display:none}
+ #views button span svg{display:block}
+ .tools,#chartFoot{padding:0 9px;gap:8px}
+ .choices button,#chartFoot button{padding-inline:7px}
+ #chartTypes,#maBox,#scaling{padding-left:8px}
+ #quickStats b{font-size:13px}
+ #moreStrategy{margin-right:6px;font-size:12px;padding-inline:6px}
+ #moreStrategy svg{display:none}
+ #ohlc{gap:11px;font-size:11.5px}
+ #asOf{font-size:11px}
+ .quoteRow{gap:16px}
+}
+@media(max-height:720px){.quoteRow{min-height:78px}#marketWorkspace{padding-bottom:9px}.tools,#chartFoot{min-height:40px}#ohlc{min-height:32px}#correlationWorkspace{padding:10px}.correlationBox{gap:9px;padding:14px 20px}}
+.chartFlag{color:#895119;font-weight:550;margin-left:auto}
+@media(max-width:1100px){#ohlc{flex-wrap:wrap;row-gap:2px}}

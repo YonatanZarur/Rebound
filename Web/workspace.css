@@ -1,0 +1,90 @@
+/* Strategy workspace */
+#strategyWorkspace #sidebar{padding-top:20px;width:clamp(290px,25.6vw,336px)}
+.strategyTitle{gap:9px}
+#sidebar #createStrategy,#sidebar.customActive #createStrategy{width:auto;margin:0;padding:6px;color:var(--green);background:none;font-size:13px;font-weight:550}
+#sidebar #hideSidebar{padding:5px;border-radius:6px;color:var(--sub)}
+#sidebar #hideSidebar svg,#showSidebar svg{width:17px;height:17px}
+#sidebar .selectbox{margin:13px 0 14px}
+#sidebar #preset{font-weight:570;background:#f4f8f6;height:40px;color:var(--deep);text-overflow:ellipsis}
+#sidebar #editStrategy{background:#fff;color:var(--deep);border:1px solid var(--border);margin-bottom:9px}
+#sidebar #editStrategy:hover{background:var(--soft)}
+#sidebar #sizing{margin-top:0}
+#sidebar #sizingHint{font-size:12px;color:var(--sub);margin-bottom:17px}
+.ruleFold{margin:0;border-top:1px solid var(--border)}
+.ruleFold summary,#myStrategies summary,.intradayFolder summary{display:flex;gap:11px;align-items:center;list-style:none;padding:16px 0;font-size:14px;font-weight:590;cursor:pointer}
+.ruleFold summary::-webkit-details-marker,#myStrategies summary::-webkit-details-marker,.intradayFolder summary::-webkit-details-marker{display:none}
+.ruleFold summary:hover,#myStrategies summary:hover,.intradayFolder summary:hover{color:var(--green)}
+.ruleFold summary>span:first-child{display:grid;place-items:center;width:28px;height:28px;flex:none;background:#e6f5ee;border-radius:8px;color:#087856}
+#sellFold summary>span:first-child{background:#fff1e5;color:#b05d26}
+.ruleFold summary>span:last-child{margin-left:auto;color:var(--sub);transform:rotate(-90deg)}
+.ruleFold[open] summary>span:last-child{transform:none}
+.ruleFold small{font-size:12px;display:block;margin-top:4px;color:var(--sub);font-weight:420;line-height:1.45}
+.ruleFold[open] small{display:none}
+.ruleBody{padding-bottom:17px}
+.ruleBody>.row.setting:first-child,.ruleBody>#swingExit>.row.setting:first-child{margin-top:0}
+#sidebar #funding{border-block:1px solid var(--border);padding-block:17px}
+#sidebar #settings{font-size:14px;font-weight:560}
+#sidebar #settings span:first-child{width:28px;justify-items:center;display:grid}
+#settings span:last-child{transform:rotate(-90deg);color:var(--sub)}
+#sidebar #settings[aria-expanded=true] span:last-child{transform:none}
+.strategyActions{display:flex;gap:9px;margin-top:18px}
+.strategyActions button{flex:1;font-weight:550}
+#reset{display:flex;margin:15px auto;color:var(--sub)}
+#showSidebar{margin-right:15px;padding:8px 10px;font-size:12px}
+#tickerHeading{flex:1}
+#strategyWorkspace #results{grid-template-columns:minmax(0,1fr)}
+#strategyWorkspace .log>.row{padding-block:0}
+#toggleTrades{flex:1;justify-content:start;min-height:53px;font-size:15px;font-weight:630;gap:8px}
+#toggleTrades:hover{color:var(--green)}
+#toggleTrades #sample{margin-left:5px;font-weight:450}
+#toggleTrades>span:last-child{transform:rotate(-90deg);color:var(--sub)}
+#toggleTrades[aria-expanded=true]>span:last-child{transform:none}
+#tradeList{overflow-x:auto}
+#results.compactLog #plot{height:clamp(210px,calc(100vh - 520px),610px)}
+body.guided #results.compactLog #plot{height:clamp(176px,calc(100vh - 602px),540px)}
+#strategyWorkspace #note{margin-top:0;color:#687874;font-size:11.5px}
+#myStrategies,.intradayFolder{border-top:1px solid var(--border)}
+#myStrategies{margin-top:16px}
+#myStrategies summary span,.intradayFolder summary span{margin-left:auto;font-size:12px;font-weight:500;color:var(--sub)}
+#myStrategies:not([open]) summary svg,.intradayFolder:not([open]) summary svg{transform:rotate(-90deg)}
+#myStrategies[open],.intradayFolder[open]{padding-bottom:10px}
+#myStrategies .item{min-width:0}
+#myStrategies .item small{margin:4px 0 0}
+#myStrategies .row{border-top:1px solid #f2f4f3}
+/* Correlation */
+#pairFields{display:flex;align-items:center;gap:10px}
+#pairFields select{background:#f4f6fa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23575e75' stroke-width='1.5' d='M3 6l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 11px center;color:#323e60;font-weight:570;padding-right:30px;width:clamp(192px,18vw,218px);cursor:pointer;text-align:left}
+#pairFields select:focus-visible{outline:2px solid var(--green)}
+#swapAssets{display:grid;place-items:center;color:var(--sub);background:transparent;padding:7px;border-radius:50%}
+#swapAssets:hover{color:var(--green);background:var(--soft)}
+#pairFields.reversed #fxB{order:-1}
+#pairFields.reversed #corrA{order:1}
+#corrMode button{padding-inline:14px}
+#corrStatus{display:flex;align-items:center;gap:0;border-block:1px solid var(--border);padding:15px 0;font-size:13px}
+#corrStatus>div{flex:1;padding:0 2vw}
+#corrStatus>div:first-child{padding-left:0}
+#corrStatus>div+div{border-left:1px solid var(--border)}
+#corrStatus>div:last-child{padding-right:0}
+#corrStatus small{display:block;margin:0 0 6px;font-weight:510;font-size:12px}
+#corrStatus b,#corrStatus strong{font-size:23px;font-weight:620;margin:0 8px 0 0;letter-spacing:-.5px;vertical-align:baseline}
+#corrStatus span{font-size:11.5px;white-space:nowrap}
+#corrStatus .corrDates{flex:0 0 auto;font-weight:530;color:var(--ink);white-space:nowrap;line-height:1.6}
+#corrKey .corrCaption{font-size:12px;margin-left:auto;color:var(--sub);font-weight:400}
+@media(max-width:1120px){
+  #pairFields select{width:185px;font-size:13px;padding-left:9px}
+  #compareStocks{gap:8px}
+  #compareStocks input{width:125px}
+  #corrRange button{padding-inline:7px}
+  #corrStatus>div{padding-inline:12px}
+  #corrStatus .corrDates{font-size:12px}
+  #corrStatus b,#corrStatus strong{font-size:20px}
+  #sidebar #sizeMode{padding-inline:3px}
+  #sidebar #sizing [data-field]{width:85px}
+}
+@media(max-height:700px){
+  #strategyWorkspace #sidebar{padding-top:13px}
+  .ruleFold summary,#sidebar #funding{padding-block:12px}
+  #corrStatus{padding-block:9px}
+  #toggleTrades{min-height:45px}
+}
+

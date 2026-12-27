@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
+<title>Rebound</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="builder.css">
+<script defer src="conditions.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="builder.js"></script>
+<script defer src="swing.js"></script>
+<script defer src="ui.js"></script>
+<script defer src="momentum.js"></script>
+<script defer src="qqq-history.js"></script>
+<script defer src="beat.js"></script>
+<script defer src="guide.js"></script>
+<link rel="stylesheet" href="market.css">
+<script defer src="market-engine.js"></script>
+<script defer src="market.js"></script>
+<link rel="stylesheet" href="workspace.css">
+</head>
+<body>
+<header id="header">
+<div class="brand"><svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#123e37"/><path d="M6 12L13 21L25 9M17 9H25V17" stroke="#adf3c6" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Rebound</div>
+<nav id="views" aria-label="Workspace">
+<button data-view="market" class="selected"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 3v10m8-12v13M2 5h4v5H2zM10 3h4v6h-4z" fill="white"/></svg>Chart</button>
+<button data-view="strategy" data-icon="tune" title="Open or close your strategy">Strategy<span data-icon="x"></span></button>
+<button data-view="correlation"><svg width="17" height="16" viewBox="0 0 17 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 5l5 4 5-5 5-2M1 13l5-8 5 6 5-3"/></svg>Correlation</button>
+</nav>
+<div class="spacer"></div>
+<button id="browseStocks" class="secondary" data-icon="search">Stocks</button>
+<button id="teach" aria-pressed="true" title="Explain what I click" class="plain"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span id="teachState">Guide on</span></button>
+<button class="plain" id="help" data-icon="help" title="How it works" aria-label="How it works"></button>
+<button class="plain" id="library" data-icon="folder" title="Saved strategies" aria-label="Saved strategies">Library</button>
+</header>
+<div class="workspace" id="marketWorkspace">
+<div class="quoteRow">
+<div class="instrument"><button id="chooseTicker" title="Choose a stock (⌘K)"><span id="marketSymbol">…</span><span data-icon="down"></span></button><div id="marketName"></div></div>
+<div class="headline"><b id="lastPrice">—</b><div id="dayChange"></div></div>
+<div id="quickStats"></div>
+<button id="moreStock" class="secondary" data-icon="info">All stats</button>
+</div>
+<div class="chartShell">
+<div class="tools">
+<div class="choices" id="intervals" aria-label="Candle length"><button data-id="5">5m</button><button data-id="15">15m</button><button data-id="30">30m</button><button data-id="60">1h</button><button data-id="D">1D</button><button data-id="W">1W</button><button data-id="M">1M</button></div>
+<div class="choices" id="chartTypes">
+<button data-id="candles"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 1v4m0 7v4M13 2v6m0 6v3M3 5h4v7H3zM11 8h4v6h-4z"/></svg>Candles</button>
+<button data-id="line"><svg viewBox="0 0 18 18" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M1 14L7 7l4 3 6-7"/></svg>Line</button></div>
+<label id="maBox">Average<select id="marketMA" aria-label="Moving average length"><option value="0">Off</option><option value="5">5 bars</option><option value="10">10 bars</option><option value="20" selected>20 bars</option><option value="50">50 bars</option><option value="100">100 bars</option><option value="200">200 bars</option></select></label>
+<button id="volumeToggle" aria-pressed="true"><svg viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.4"><path d="M3 16v-6m4 6V2m4 14V7m4 9V5"/></svg>Volume</button>
+<div class="spacer"></div><button class="plain" id="quoteRefresh" data-icon="refresh" title="Refresh market data" aria-label="Refresh market data"></button>
+</div>
+<div id="ohlc"></div>
+<div id="canvasBox"><canvas id="priceCanvas" role="img" aria-label="Stock price history"></canvas></div>
+<div id="chartFoot">
+<div class="choices" id="spans" aria-label="Visible time range"><button data-id="1D">1D</button><button data-id="5D">5D</button><button data-id="1M">1M</button><button data-id="3M">3M</button><button data-id="6M">6M</button><button data-id="YTD">YTD</button><button data-id="1Y">1Y</button><button data-id="5Y">5Y</button><button data-id="All">All</button></div>
+<div class="choices" id="scaling"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitChart" title="Reset zoom and return to latest" data-icon="reset">Reset</button></div>
+<div class="spacer"></div><span id="asOf" role="status"></span>
+</div>
+</div>
+</div>
+<div class="workspace" id="correlationWorkspace" hidden>
+<div class="correlationBox card">
+<div class="row"><h2>Correlation</h2><div class="segments" id="corrMode"><button data-id="stocks">Stock vs stock</button><button data-id="mixed">Stock vs currency</button><button data-id="fx">Currency vs currency</button></div></div>
+<form id="compareStocks">
+<div id="pairFields">
+<input class="textbox" id="corrA" list="localStocks" maxlength="15" aria-label="First stock ticker" required>
+<select id="fxA" aria-label="First currency pair or index" hidden></select>
+<button type="button" id="swapAssets" title="Swap sides" aria-label="Swap sides"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg></button>
+<input class="textbox" id="corrB" list="localStocks" maxlength="15" aria-label="Second stock ticker" required>
+<select id="fxB" aria-label="Second currency pair or index" hidden></select>
+</div>
+<datalist id="localStocks"></datalist>
+<button class="primary">Compare</button><div class="spacer"></div><div class="segments" id="corrRange"><button type="button" data-id="1M">1M</button><button type="button" data-id="3M">3M</button><button type="button" data-id="6M">6M</button><button type="button" data-id="1Y">1Y</button><button type="button" data-id="2Y">2Y</button><button type="button" data-id="5Y">5Y</button></div></form>
+<div id="corrStatus" role="status"></div><div id="corrKey"></div><div id="corrBox"><canvas id="corrPlot" role="img" aria-label="Price changes from the first common close"></canvas></div>
+<div id="corrNote"></div>
+</div>
+</div>
+<div class="workspace" id="strategyWorkspace" hidden>
+<aside id="sidebar">
+<div class="row strategyTitle"><h2>Strategy</h2><div class="spacer"></div>
+<button id="createStrategy" class="link" title="Create strategy" aria-label="Create strategy">＋ New</button>
+<button id="hideSidebar" class="plain" title="Hide strategy controls" aria-label="Hide strategy controls" data-icon="panel"></button></div>
+<div class="selectbox"><span data-icon="tune"></span><select aria-label="Example strategy" id="preset"><option value="6" id="customOption" disabled hidden>My strategy</option><optgroup label="Swing trading"><option value="3">RSI pullback</option><option value="4">Channel breakout</option><option value="5">Moving average cross</option></optgroup><optgroup label="Original strategies"><option value="0">IREN rebound</option><option value="1">NVDA consolidation</option><option value="2">Percentage pullback</option></optgroup></select><span data-icon="down"></span></div>
+<button class="primary" id="editStrategy" data-icon="tune" hidden>Edit conditions</button>
+
+<div class="row setting" id="sizing"><label for="sizeMode">Per trade</label>
+<select id="sizeMode"><option value="all">All cash</option><option value="usd">Fixed $</option><option value="pct">% cash</option></select>
+<div data-field="amount" data-prefix="$" aria-label="Dollars per trade" hidden></div><div data-field="percent" data-suffix="%" aria-label="Percent of available cash" hidden></div></div>
+<button id="sizingHint" title="Edit starting cash and cost per order"></button>
+<details class="ruleFold" id="buyFold">
+<summary><span data-icon="buy"></span><div>Buy rules<small id="buyBrief"></small></div><span data-icon="down"></span></summary><div class="ruleBody">
+<div id="buySummary" hidden></div>
+<div id="swingRules" hidden>
+<div id="swingSummary"></div>
+<div class="row setting"><label for="trend">Trend average</label><div data-field="trend" data-suffix="days"></div></div>
+<div class="row setting"><label for="rsiDays">RSI period</label><div data-field="rsiDays" data-suffix="days"></div></div>
+<div class="row setting"><label for="oversold">RSI below</label><div data-field="oversold"></div></div>
+<div class="row setting"><label for="channel">Prior high</label><div data-field="channel" data-suffix="days"></div></div>
+<div class="row setting"><label for="fast">Fast average</label><div data-field="fast" data-suffix="days"></div></div>
+<div class="row setting"><label for="slow">Slow average</label><div data-field="slow" data-suffix="days"></div></div>
+</div>
+<div id="originalRules">
+<div class="segments" id="mode"><button data-id="range">Price range</button><button data-id="drop">% drop</button></div>
+<div id="range">
+<div class="label">Buy between</div>
+<div class="pair"><div data-field="low" data-prefix="$" aria-label="Minimum price"></div><b>and</b><div data-field="high" data-prefix="$" aria-label="Maximum price"></div></div>
+</div>
+<div id="dropFields" hidden>
+<div class="label">Drop from the previous high</div>
+<div class="pair"><div data-field="drop" data-suffix="%" aria-label="Minimum drop percent"></div><b>over</b><div data-field="lookback" data-suffix="days" aria-label="Lookback in days"></div></div>
+</div>
+<div class="row setting"><label for="days">Consecutive days</label><div data-field="days" class="stepper"></div></div>
+<div id="priorSection">
+<div class="row setting"><label for="prior">Require earlier range</label><input type="checkbox" id="prior" role="switch"></div>
+<div id="priorDetails" class="indent">
+<div class="pair"><div data-field="from" data-prefix="$" aria-label="Earlier low"></div><b>to</b><div data-field="to" data-prefix="$" aria-label="Earlier high"></div></div>
+<div class="sentence"><div data-field="streak" aria-label="Earlier consecutive days"></div> days in a row in the prior <div data-field="window" aria-label="Earlier lookback days"></div> days</div>
+</div>
+</div>
+<button id="filters" class="row" aria-label="Rebound filters"><span data-icon="tune"></span>Rebound filters<span id="filterStatus">Off</span><span data-icon="down"></span></button>
+</div>
+</div></details>
+<details class="ruleFold" id="sellFold">
+<summary><span data-icon="sell"></span><div>Sell rules<small id="sellBrief"></small></div><span data-icon="down"></span></summary><div class="ruleBody">
+<div id="sellSummary" hidden></div>
+<div id="swingExit" hidden>
+<div class="row setting"><label id="signalExitLabel" for="signalExit"></label><input type="checkbox" role="switch" id="signalExit"></div>
+<div class="row setting"><label for="recovery">Exit average</label><div data-field="recovery" data-suffix="days"></div></div>
+<div class="row setting"><label for="trail">Prior low</label><div data-field="trail" data-suffix="days"></div></div>
+<div class="row setting"><label for="targetOn">Take profit</label><input type="checkbox" role="switch" id="targetOn"></div>
+</div>
+<div class="row setting" id="targetRow"><label id="targetLabel">Target price</label><div class="target"><div data-field="price" aria-label="Target price"></div><div data-field="gain" aria-label="Target gain percent"></div><div class="segments" id="unit"><button data-id="$">$</button><button data-id="%">%</button></div></div></div>
+<div class="row setting" id="maxHoldRow"><label for="limit">Max hold</label><div data-field="limit" data-suffix="days"></div></div>
+<div class="segments" id="holdChoices"><button data-id="5" title="5 trading days">1 wk</button><button data-id="10" title="10 trading days">2 wk</button><button data-id="21" title="21 trading days">1 mo</button><button data-id="42" title="42 trading days">2 mo</button></div>
+<div class="row setting"><label for="stop">Stop loss</label><div data-field="loss" data-suffix="%" aria-label="Stop loss percent"></div><input type="checkbox" id="stop" role="switch"></div>
+</div></details>
+<section id="funding">
+<button class="advanced" id="settings" aria-expanded="false"><span data-icon="settings"></span>Test settings<span data-icon="down"></span></button>
+<div id="more" hidden>
+<div class="row setting"><label for="cash">Starting cash</label><div data-field="cash" data-prefix="$"></div></div>
+<div class="row setting"><label for="cost">Cost per order</label><div data-field="cost" data-suffix="%"></div></div>
+</div>
+</section>
+<div class="strategyActions"><button id="compareSwing" class="secondary" title="Compare swing strategies">Compare</button>
+<button id="save" class="primary" data-icon="bookmark" title="Save strategy">Save</button></div>
+<button id="reset" class="link" data-icon="reset" title="Restore the preset rules on this stock">Reset rules</button>
+</aside>
+<main id="main">
+<div class="row tickerline">
+<button class="secondary" id="showSidebar" data-icon="panel" title="Show strategy controls" hidden>Rules</button>
+<div id="tickerHeading">
+<div class="ticker"><button id="stock" aria-label="Choose a stock" title="Change stock (⌘K)"><span id="symbol">IREN</span><span data-icon="down"></span></button><span id="name"></span></div>
+<div class="sub"><span id="dates"></span><span id="source"></span><button id="refresh" class="plain" title="Refresh five years of prices" aria-label="Refresh data" data-icon="refresh"></button></div>
+</div>
+<button id="moreStrategy" class="secondary" data-icon="info">All stats</button>
+<div class="segments" id="period"><button data-id="6M">6M</button><button data-id="1Y">1Y</button><button data-id="2Y">2Y</button><button data-id="5Y">5Y</button><button data-id="All">All</button><button id="calendar" data-id="Custom" data-icon="calendar" title="Set custom dates" aria-label="Custom dates"></button></div>
+</div>
+<div id="warning" hidden></div>
+<div id="results" hidden>
+<div class="metrics card">
+<div><div>Strategy return</div><strong id="ret"></strong><small id="balance"></small></div>
+<div><div>Buy &amp; hold</div><strong id="bench"></strong><small id="compare"></small></div>
+<div><div>Win rate</div><strong id="win"></strong><small id="wins"></small></div>
+<div title="Largest decline in account value from a previous peak, measured at daily closes"><div>Max drawdown <span data-icon="info"></span></div><strong id="dd"></strong><small>Peak to trough</small></div>
+</div>
+<div id="comparison" hidden></div>
+<div class="card graph">
+<div class="row"><div class="tabs" id="chartMode"><button data-id="price">Share price</button><button data-id="account">Account value</button><button data-id="after">After entry</button></div><div id="legend"></div><button id="editDays" class="link" data-icon="tune" hidden>Set days</button></div>
+<div id="study" hidden>
+<table aria-label="Price changes from entry"><thead><tr><th>Trading days</th><th>Up after entry</th><th title="How often the price rose over the same length of time, starting at every eligible open">All starts ↑</th><th>Median</th><th>Average</th><th>Worst</th><th>Best</th></tr></thead><tbody id="statRows"></tbody></table>
+<div id="influence"></div>
+<div class="studyFoot">From entry open to the selected day’s close, even if you sold earlier. Entry is day 1. Only full periods count. “All starts” checks every eligible open.</div>
+</div>
+<div id="avgBar"><label for="avgMode">Average price</label><select id="avgMode"><option value="period">Full period</option><option value="5">5 days</option><option value="10">10 days</option><option value="20" selected>20 days</option><option value="50">50 days</option><option value="100">100 days</option><option value="200">200 days</option><option value="off">Off</option></select><strong id="avgValue"></strong><span id="avgGap"></span></div>
+<div id="plot"><svg id="chart" role="img" aria-label="Historical performance"></svg><div id="tip" hidden></div></div>
+</div>
+<div class="card log">
+<div class="row"><button id="toggleTrades" aria-expanded="false" aria-controls="tradeList">Trades <span id="count"></span><span id="sample"></span><span class="spacer"></span><span data-icon="down"></span></button>
+<button id="export" class="plain" data-icon="export" hidden>Export CSV</button></div>
+<div id="tradeList" hidden><table id="logTable"><thead><tr id="tradeHeader"><th>Entry</th><th>Exit / latest</th><th>Days</th><th>Exit reason</th><th>Spent</th><th>Return</th><th>Profit / loss</th><th></th></tr><tr id="afterHeader" hidden></tr></thead><tbody id="rows"></tbody></table>
+<button id="nextRows" class="plain" hidden>Show more trades</button></div><div id="empty" hidden></div>
+<div id="pending" hidden></div>
+</div>
+<footer id="note"></footer>
+</div>
+</main>
+</div>
+<div id="lesson" class="lesson" role="status" aria-live="polite" aria-atomic="true">
+<div><span>CLICK GUIDE</span><strong id="topic">Learn as you go</strong></div>
+<div id="explanation">Click a rule, a result or a trade. I’ll explain what it means using your current test.</div>
+<button id="hideLesson" title="Turn off the guide" aria-label="Turn off the guide" class="plain" data-icon="x"></button></div>
+<dialog id="modal"><div class="row"><h2 id="dialogTitle"></h2><button class="plain" data-icon="x" id="close" aria-label="Close"></button></div><div id="content"></div><div id="error" role="alert" hidden></div><div class="lesson" id="dialogGuide" role="status" aria-live="polite" hidden><b id="dialogTopic"></b><div id="dialogText"></div></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
